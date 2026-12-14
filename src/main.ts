@@ -96,6 +96,98 @@ function drawCar() {
     ctx.restore();
 }
 
+type SkidMark = {
+    x: number;
+    y: number;
+    size: number;
+    opacity: number;
+}
+
+const skidMarks: SkidMark[] = [];
+
+type SmokeParticle = {
+    x: number, 
+    y: number,
+    size: number,
+    opacity: number;
+};
+
+const smokeParticles: SmokeParticle[] = [];
+
+function createSkidMark(x: number, y: number) {
+    skidMarks.push({
+        x: x,
+        y: y,
+        size: 5,
+        opacity: 0.7
+    });
+}
+
+function createSmoke(x: number, y: number) {
+    smokeParticles.push({
+        x: x,
+        y: y,
+        size: 4,
+        opacity: 0.45
+    });
+}
+
+function drawSkidMarks() {
+    skidMarks.forEach((particle) => {
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(0, 0, 0, ${particle.opacity})`;
+        ctx.fill();
+    });
+}
+
+function drawSmoke() {
+    smokeParticles.forEach((particle) => {
+        ctx.beginPath();
+        ctx.arc(particle.x, particle.y, particle.size, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(180, 180, 180, ${particle.opacity})`;
+        ctx.fill();
+    });
+}
+
+function updateSmoke() {
+    smokeParticles.forEach((particle) => {
+        particle.size += 0.15;
+        particle.opacity -= 0.01;
+    });
+    for (let i = smokeParticles.length - 1; i >= 0; i--) {
+        if (smokeParticles[i].opacity <= 0) {
+            smokeParticles.splice(i, 1);
+        }
+    }
+}
+
+function getTyrePosition(offsetX: number, offsetY: number) {
+    const rotatedX = offsetX * Math.cos(car.angle) - offsetY * Math.sin(car.angle);
+    const rotatedY = offsetX * Math.sin(car.angle) + offsetY * Math.cos(car.angle);
+
+    const x = car.x + rotatedX;
+    const y = car.y + rotatedY;
+
+    return {x, y};
+}
+
+function spawnSkidMarks() {
+    const leftTyre = getTyrePosition(-22, 20);
+    const rightTyre = getTyrePosition(17, 20);
+
+    createSkidMark(leftTyre.x, leftTyre.y);
+    createSkidMark(rightTyre.x, rightTyre.y);
+}
+
+function spawnSmoke() {
+    const leftTyre = getTyrePosition(-22, 20);
+    const rightTyre = getTyrePosition(17, 20);
+
+    createSmoke(leftTyre.x, leftTyre.y);
+    createSmoke(rightTyre.x, rightTyre.y);
+}
+
 function updateCar() {
     // if (isDragging) {
     //     car.x = mouse.x;
@@ -193,6 +285,28 @@ function updateCar() {
     //Update car position
     car.x += car.velocityX;
     car.y += car.velocityY;
+
+    const margin = 40;
+
+    if (car.x < margin) {
+        car.x = margin;
+        car.velocityX = 0;
+    }
+
+    if (car.x > canvas.width - margin) {
+        car.x = canvas.width - margin;
+        car.velocityX = 0;
+    }
+
+    if (car.y < margin) {
+        car.y = margin;
+        car.velocityY = 0;
+    }
+
+    if (car.y > canvas.height - margin) {
+        car.y = canvas.height - margin;
+        car.velocityY = 0;
+    }
 }
 
 // Game loop
@@ -200,6 +314,11 @@ function gameLoop() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
 
     updateCar();
+    spawnSmoke();
+    updateSmoke();
+    spawnSkidMarks();
+    drawSkidMarks();
+    drawSmoke();
     drawCar();
 
     requestAnimationFrame(gameLoop);
